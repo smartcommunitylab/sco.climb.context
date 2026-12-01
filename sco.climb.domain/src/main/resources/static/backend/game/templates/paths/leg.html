@@ -101,12 +101,13 @@
         <i class="glyphicon glyphicon-info-sign information-circle" tooltip-placement="auto top"
             tooltip-append-to-body="true" uib-tooltip="É il mezzo di spostamento che scelgo per tracciare il percorso dalla tappa precedente a quella attuale sulla mappa."></i>
     </div>
-    <div class="col-md-6 col-xs-6">
+    <!-- se manca "Mezzo di arrivo" (prima tappa) mantiene la ricerca nella colonna di destra -->
+    <div class="col-md-6 col-xs-6" ng-class="{'col-md-offset-6 col-xs-offset-6': !(leg.position > 0)}">
         <div class="col-lg-12 field">
             <div class="geocode-hint">
                 <p><b>Cerca posizione:</b></p>
             </div>
-            <input class="form-control geocode-hint-input" type="text" id="geocodeHintInput" ng-disabled="currentGame.deployed"/>
+            <div class="geocode-hint-input" id="geocodeHintInput" ng-class="{'click-disabled':currentGame.deployed}"></div>
         </div>
     </div>
     <div class="col-md-12 col-xs-12">
