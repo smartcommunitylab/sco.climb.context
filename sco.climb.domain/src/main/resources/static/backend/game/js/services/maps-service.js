@@ -147,21 +147,7 @@ angular.module('MapsService', [])
                 return dist;
             }
 
-            var autocomplete = new google.maps.places.Autocomplete(document.getElementById(idHintField));
-            autocomplete.bindTo('bounds', map);
-
-            autocomplete.addListener('place_changed', function () {
-                var place = autocomplete.getPlace();
-                if (!place.geometry) {
-                    // User entered the name of a Place that was not suggested and
-                    // pressed the Enter key, or the Place Details request failed.
-                    window.alert("Nessun luogo trovato per: '" + place.name + "'");
-                    return;
-                }
-
-                thisPoiMarker.setPosition(place.geometry.location);
-                reloadMarkerPosition();
-            });
+            setupPlaceAutocomplete(idHintField);
 
 
             // Inizializza l'oggetto polyline per la tratta in linea d'aria, nel caso venga usata
@@ -207,6 +193,41 @@ angular.module('MapsService', [])
 
             thisPoiMarker.addListener('dragend', reloadMarkerPosition);
             drawPolyline(customWaypoints, true);
+        };
+
+        // Ricerca luoghi con Places API (New): PlaceAutocompleteElement sostituisce il legacy google.maps.places.Autocomplete
+        var setupPlaceAutocomplete = function (containerId) {
+            var container = document.getElementById(containerId);
+            if (!container || !google.maps.places || !google.maps.places.PlaceAutocompleteElement) {
+                console.warn('PlaceAutocompleteElement non disponibile');
+                return;
+            }
+            container.innerHTML = '';   // createMap puo' essere richiamato piu' volte
+            var placeAutocomplete = new google.maps.places.PlaceAutocompleteElement({});
+            placeAutocomplete.style.width = '100%';
+            placeAutocomplete.style.colorScheme = 'light';     // altrimenti segue il tema scuro del sistema operativo
+            container.appendChild(placeAutocomplete);
+
+            // privilegia i risultati nell'area visibile della mappa (equivalente di bindTo('bounds', map))
+            map.addListener('idle', function () {
+                var bounds = map.getBounds();
+                if (bounds) placeAutocomplete.locationBias = bounds;
+            });
+
+            placeAutocomplete.addEventListener('gmp-select', function (event) {
+                var place = event.placePrediction.toPlace();
+                place.fetchFields({ fields: ['displayName', 'location'] }).then(function () {
+                    if (!place.location) {
+                        window.alert("Nessun luogo trovato per: '" + place.displayName + "'");
+                        return;
+                    }
+                    thisPoiMarker.setPosition(place.location);
+                    reloadMarkerPosition();
+                }).catch(function (err) {
+                    console.error(err);
+                    window.alert('Errore nel recupero del luogo selezionato');
+                });
+            });
         };
 
         this.setTravelType = function (newTravelType) {
